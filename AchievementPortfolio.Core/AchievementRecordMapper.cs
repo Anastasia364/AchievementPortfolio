@@ -1,79 +1,41 @@
 namespace AchievementPortfolio.Core;
 
-internal static class AchievementRecordMapper
+internal sealed class AchievementRecordMapper
 {
+    private readonly AchievementCatalog catalog;
+
+    public AchievementRecordMapper(AchievementCatalog catalog) => this.catalog = catalog;
+
     public static AchievementRecord ToRecord(Achievement achievement)
     {
-        return achievement switch
+        var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        achievement.WriteData(data);
+
+        return new AchievementRecord
         {
-            OlympiadAchievement o => new AchievementRecord
-            {
-                Kind = "olympiad",
-                Id = o.Id,
-                Title = o.Title,
-                DateAwarded = o.DateAwarded,
-                Organization = o.Organization,
-                Subject = o.Subject,
-                Place = o.Place,
-                Level = o.Level
-            },
-            CourseCertificate c => new AchievementRecord
-            {
-                Kind = "certificate",
-                Id = c.Id,
-                Title = c.Title,
-                DateAwarded = c.DateAwarded,
-                Organization = c.Organization,
-                Hours = c.Hours,
-                GradePercentage = c.GradePercentage,
-                CertificateId = c.CertificateId
-            },
-            CompletedProject p => new AchievementRecord
-            {
-                Kind = "project",
-                Id = p.Id,
-                Title = p.Title,
-                DateAwarded = p.DateAwarded,
-                Organization = p.Organization,
-                RepositoryUrl = p.RepositoryUrl,
-                ComplexityLevel = p.ComplexityLevel,
-                IsTeamProject = p.IsTeamProject
-            },
-            _ => throw new NotSupportedException($"Невідомий тип досягнення: {achievement.GetType().Name}")
+            Kind = achievement.Kind,
+            Id = achievement.Id,
+            Title = achievement.Title,
+            DateAwarded = achievement.DateAwarded,
+            Organization = achievement.Organization,
+            Data = data
         };
     }
 
-    public static Achievement FromRecord(AchievementRecord r)
+    public Achievement? FromRecord(AchievementRecord record)
     {
-        Achievement item = r.Kind switch
-        {
-            "olympiad" => new OlympiadAchievement(
-                r.Title,
-                r.DateAwarded,
-                r.Organization,
-                r.Subject ?? string.Empty,
-                r.Place ?? 1,
-                r.Level ?? "Обласний"),
-            "certificate" => new CourseCertificate(
-                r.Title,
-                r.DateAwarded,
-                r.Organization,
-                r.Hours ?? 1,
-                r.GradePercentage ?? 0,
-                r.CertificateId ?? string.Empty),
-            "project" => new CompletedProject(
-                r.Title,
-                r.DateAwarded,
-                r.Organization,
-                r.RepositoryUrl ?? string.Empty,
-                r.ComplexityLevel ?? 1,
-                r.IsTeamProject ?? false),
-            _ => throw new InvalidDataException($"Невідомий вид запису в JSON: {r.Kind}")
-        };
+        if (string.IsNullOrWhiteSpace(record.Kind))
+            return null;
 
-        if (r.Id != Guid.Empty)
-            item.Id = r.Id;
+        var achievement = catalog.Create(record.Kind);
+        if (achievement is null)
+            return null;
 
-        return item;
+        achievement.Id = record.Id == Guid.Empty ? Guid.NewGuid() : record.Id;
+        achievement.Title = record.Title;
+        achievement.DateAwarded = record.DateAwarded;
+        achievement.Organization = record.Organization;
+        achievement.ReadData(record.Data);
+        return achievement;
     }
 }

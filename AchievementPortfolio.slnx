@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/AchievementPortfolio.Plugins.Hackathon/AchievementPortfolio.Plugins.Hackathon.csproj" />
+  </Folder>
   <Project Path="AchievementPortfolio.App/AchievementPortfolio.App.csproj" />
   <Project Path="AchievementPortfolio.Core/AchievementPortfolio.Core.csproj" />
 </Solution>

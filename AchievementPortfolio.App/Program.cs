@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using AchievementPortfolio.Core;
 using AchievementPortfolio.Core.Platform;
+using AchievementPortfolio.Core.Plugins;
 using Spectre.Console;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -16,13 +17,37 @@ if (args.Contains("--info"))
     return 0;
 }
 
+var catalog = AchievementCatalog.Default;
+var plugins = PluginLoader.LoadInto(catalog);
+foreach (var line in plugins)
+    AnsiConsole.MarkupLineInterpolated($"[grey]Складник {line}[/]");
+
+if (args.Contains("--kinds"))
+{
+    var kinds = new Table { Border = TableBorder.Rounded };
+    kinds.AddColumn("Позначка");
+    kinds.AddColumn("Назва");
+    kinds.AddColumn("Збірка");
+
+    foreach (var kind in catalog.Kinds.OrderBy(k => k.Kind))
+        kinds.AddRow(
+            new Text(kind.Kind),
+            new Text(kind.Title),
+            new Text(kind.Type.Assembly.GetName().Name ?? "?"));
+
+    AnsiConsole.Write(kinds);
+    AnsiConsole.MarkupLineInterpolated(
+        $"[grey]Каталог складників: {PluginLoader.DefaultFolder}[/]");
+    return 0;
+}
+
 AnsiConsole.Write(new Rule(
     $"[bold cyan]Портфоліо досягнень[/] · {Markup.Escape(PlatformInfo.OsName)}")
 {
     Justification = Justify.Left
 });
 
-var storage = new JsonPortfolioStorage(PortfolioLocation.PortfolioFile);
+var storage = new JsonPortfolioStorage(PortfolioLocation.PortfolioFile, catalog);
 
 try
 {
@@ -194,13 +219,7 @@ void ShowPortfolioTable(PortfolioService portfolioService)
     for (int i = 0; i < sorted.Count; i++)
     {
         var item = sorted[i];
-        string typeName = item switch
-        {
-            OlympiadAchievement => "Олімпіада",
-            CourseCertificate => "Сертифікат",
-            CompletedProject => "Проєкт",
-            _ => "Досягнення"
-        };
+        string typeName = AchievementKinds.Describe(item.GetType()).Title;
 
         table.AddRow(
             new Text((i + 1).ToString()),

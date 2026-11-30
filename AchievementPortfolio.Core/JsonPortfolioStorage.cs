@@ -5,53 +5,72 @@ namespace AchievementPortfolio.Core;
 
 public class JsonPortfolioStorage
 {
-    private readonly JsonSerializerOptions _options = new()
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public string FilePath { get; }
+    private readonly string filePath;
+    private readonly AchievementRecordMapper mapper;
 
-    public JsonPortfolioStorage(string filePath)
+    public JsonPortfolioStorage(string filePath) : this(filePath, AchievementCatalog.Default) { }
+
+    public JsonPortfolioStorage(string filePath, AchievementCatalog catalog)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        FilePath = filePath;
+        if (string.IsNullOrWhiteSpace(filePath))
+            throw new ArgumentException("Шлях до файлу сховища не може бути порожнім.", nameof(filePath));
+
+        this.filePath = filePath;
+        mapper = new AchievementRecordMapper(catalog);
     }
 
-    public async Task SaveAsync(IEnumerable<Achievement> achievements)
-    {
-        ArgumentNullException.ThrowIfNull(achievements);
+    public string FilePath => filePath;
 
-        string? directory = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrWhiteSpace(directory))
+    public async Task SaveAsync(IEnumerable<Achievement> items)
+    {
+        string? directory = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(directory))
             Directory.CreateDirectory(directory);
 
-        var records = achievements.Select(AchievementRecordMapper.ToRecord).ToList();
-        string json = JsonSerializer.Serialize(records, _options);
-        await File.WriteAllTextAsync(FilePath, json);
+        var records = items.Select(AchievementRecordMapper.ToRecord).ToList();
+        string tempPath = filePath + ".tmp";
+
+        await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            await JsonSerializer.SerializeAsync(stream, records, JsonOptions);
+        }
+
+        File.Move(tempPath, filePath, overwrite: true);
     }
 
-    public async Task<List<Achievement>> LoadAsync()
+    public async Task<IReadOnlyList<Achievement>> LoadAsync()
     {
-        if (!File.Exists(FilePath))
-            return new List<Achievement>();
+        if (!File.Exists(filePath))
+            return Array.Empty<Achievement>();
 
         try
         {
-            string json = await File.ReadAllTextAsync(FilePath);
-            if (string.IsNullOrWhiteSpace(json))
-                return new List<Achievement>();
+            await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var records = await JsonSerializer.DeserializeAsync<List<AchievementRecord>>(stream, JsonOptions);
 
-            var records = JsonSerializer.Deserialize<List<AchievementRecord>>(json, _options);
             if (records is null)
-                return new List<Achievement>();
+                return Array.Empty<Achievement>();
 
-            return records.Select(AchievementRecordMapper.FromRecord).ToList();
+            var result = new List<Achievement>();
+            foreach (var record in records)
+            {
+                var item = mapper.FromRecord(record);
+                if (item is not null)
+                    result.Add(item);
+            }
+
+            return result;
         }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
+        catch (JsonException ex)
         {
-            throw new InvalidDataException($"Пошкоджений файл портфоліо: {ex.Message}", ex);
+            throw new InvalidDataException($"Файл даних пошкоджено або має невірний формат JSON: {ex.Message}", ex);
         }
     }
 }
