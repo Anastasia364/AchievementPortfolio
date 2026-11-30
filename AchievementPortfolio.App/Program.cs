@@ -1,17 +1,28 @@
 ﻿using System.Text;
 using AchievementPortfolio.Core;
+using AchievementPortfolio.Core.Platform;
 using Spectre.Console;
 
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
-AnsiConsole.Write(new Rule("[bold cyan]Портфоліо досягнень — Лабораторна робота № 6[/]")
+if (args.Contains("--info"))
+{
+    AnsiConsole.Write(new Panel(new Text(PlatformInfo.Describe()))
+    {
+        Header = new PanelHeader("Відомості про систему"),
+        Border = BoxBorder.Rounded
+    });
+    return 0;
+}
+
+AnsiConsole.Write(new Rule(
+    $"[bold cyan]Портфоліо досягнень[/] · {Markup.Escape(PlatformInfo.OsName)}")
 {
     Justification = Justify.Left
 });
 
-var dataFile = Path.Combine(AppContext.BaseDirectory, "data", "portfolio.json");
-var storage = new JsonPortfolioStorage(dataFile);
+var storage = new JsonPortfolioStorage(PortfolioLocation.PortfolioFile);
 
 try
 {
