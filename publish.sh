@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
-cd "$(dirname "$0")"
+set -e
 
 for rid in win-x64 osx-arm64 linux-x64; do
-    echo "== $rid"
-    dotnet publish AchievementPortfolio.App -c Release -r "$rid" \
-        --self-contained true -o "publish/$rid"
+  for project in AchievementPortfolio.App AchievementPortfolio.Desktop; do
+    dotnet publish "$project" -c Release -r "$rid" --self-contained true -o "publish/$rid/$project"
+  done
 done
 
-chmod +x publish/linux-x64/portfolio \
-    publish/osx-arm64/portfolio 2>/dev/null || true
+chmod +x publish/*/AchievementPortfolio.App/portfolio publish/*/AchievementPortfolio.Desktop/portfolio-ui 2>/dev/null || true

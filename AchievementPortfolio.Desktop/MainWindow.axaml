@@ -1,0 +1,146 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AchievementPortfolio.Desktop.ViewModels"
+        xmlns:core="using:AchievementPortfolio.Core"
+        x:Class="AchievementPortfolio.Desktop.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Портфоліо досягнень — Avalonia UI"
+        Width="940" Height="640">
+
+  <Window.Styles>
+    <Style Selector="Border.feedback.correct">
+      <Setter Property="Background" Value="#3322C55E" />
+    </Style>
+    <Style Selector="Border.feedback.wrong">
+      <Setter Property="Background" Value="#33EF4444" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel Margin="18">
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
+      <TextBlock Text="{Binding Status}" Opacity="0.75" FontSize="12" />
+      <Grid ColumnDefinitions="*,Auto">
+        <ProgressBar Grid.Column="0" Height="16"
+                     Maximum="{Binding GoalPoints}"
+                     Value="{Binding TotalPoints}" />
+        <TextBlock Grid.Column="1" Margin="12,0,0,0"
+                   FontWeight="SemiBold"
+                   Text="{Binding ProgressSummary}" />
+      </Grid>
+    </StackPanel>
+
+    <Border DockPanel.Dock="Bottom" Classes="feedback"
+            Padding="12,8" CornerRadius="6" Margin="0,12,0,0"
+            Classes.correct="{Binding IsSuccess}"
+            Classes.wrong="{Binding IsError}">
+      <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap" FontWeight="SemiBold" />
+    </Border>
+
+    <Grid ColumnDefinitions="1.35*,16,1*">
+      <DockPanel Grid.Column="0">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+          <TextBox Width="250" Watermark="Пошук за назвою..." Text="{Binding SearchQuery}" />
+          <Button Content="Найвагоміше" Command="{Binding ShowTopCommand}" />
+          <Button Content="Видалити обране" Command="{Binding RemoveCommand}" />
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}">
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="vm:AchievementRowViewModel">
+              <Border Padding="6" CornerRadius="4">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Opacity="0.75" FontSize="12">
+                      <TextBlock.Text>
+                        <MultiBinding StringFormat="{}{0} · {1} · {2}">
+                          <Binding Path="KindTitle" />
+                          <Binding Path="Organization" />
+                          <Binding Path="DateText" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                             FontWeight="Bold" Margin="10,0,0,0"
+                             Text="{Binding Points, StringFormat='{}{0:F1} б.'}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+      <Border Grid.Column="2" Padding="14" CornerRadius="8" BorderThickness="1" BorderBrush="#44888888">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Нове досягнення"
+                     FontSize="16" FontWeight="Bold" Margin="0,0,0,10" />
+
+          <Button DockPanel.Dock="Bottom" Content="Додати до портфоліо"
+                  Command="{Binding AddCommand}" IsDefault="True"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Margin="0,12,0,0" />
+
+          <ScrollViewer>
+            <StackPanel Spacing="10">
+              <TextBlock Text="Різновид досягнення:" FontWeight="SemiBold" />
+              <ComboBox ItemsSource="{Binding AvailableKinds}"
+                        SelectedItem="{Binding SelectedKind}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="core:AchievementKindEntry">
+                    <TextBlock Text="{Binding Title}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+
+              <ContentControl Content="{Binding CurrentInput}">
+                <ContentControl.DataTemplates>
+                  <DataTemplate DataType="vm:OlympiadInput">
+                    <StackPanel Spacing="8">
+                      <TextBox Watermark="Назва олімпіади" Text="{Binding Title}" />
+                      <TextBox Watermark="Організатор" Text="{Binding Organization}" />
+                      <TextBox Watermark="Предмет" Text="{Binding Subject}" />
+                      <ComboBox ItemsSource="{Binding Places}" SelectedIndex="{Binding PlaceIndex}" HorizontalAlignment="Stretch" />
+                      <ComboBox ItemsSource="{Binding Levels}" SelectedIndex="{Binding LevelIndex}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                  </DataTemplate>
+
+                  <DataTemplate DataType="vm:CertificateInput">
+                    <StackPanel Spacing="8">
+                      <TextBox Watermark="Назва курсу" Text="{Binding Title}" />
+                      <TextBox Watermark="Платформа (Prometheus, Coursera...)" Text="{Binding Organization}" />
+                      <TextBox Watermark="Тривалість у годинах" Text="{Binding HoursText}" />
+                      <TextBox Watermark="Результат у відсотках (0–100)" Text="{Binding GradeText}" />
+                      <TextBox Watermark="Номер сертифіката" Text="{Binding CertificateId}" />
+                    </StackPanel>
+                  </DataTemplate>
+
+                  <DataTemplate DataType="vm:ProjectInput">
+                    <StackPanel Spacing="8">
+                      <TextBox Watermark="Назва проєкту" Text="{Binding Title}" />
+                      <TextBox Watermark="Організація / кафедра" Text="{Binding Organization}" />
+                      <TextBox Watermark="Посилання на репозиторій" Text="{Binding RepositoryUrl}" />
+                      <ComboBox ItemsSource="{Binding Complexities}" SelectedIndex="{Binding ComplexityIndex}" HorizontalAlignment="Stretch" />
+                      <CheckBox Content="Командний проєкт" IsChecked="{Binding IsTeamProject}" />
+                    </StackPanel>
+                  </DataTemplate>
+
+                  <DataTemplate DataType="vm:GenericPluginInput">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="{Binding KindTitle, StringFormat='Зовнішній складник: {0}'}" FontWeight="SemiBold" />
+                      <TextBox Watermark="Назва досягнення" Text="{Binding Title}" />
+                      <TextBox Watermark="Організатор" Text="{Binding Organization}" />
+                      <TextBox Watermark="Ключ параметра (наприклад, nomination)" Text="{Binding ExtraKey}" />
+                      <TextBox Watermark="Значення параметра" Text="{Binding ExtraValue}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ContentControl.DataTemplates>
+              </ContentControl>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>
