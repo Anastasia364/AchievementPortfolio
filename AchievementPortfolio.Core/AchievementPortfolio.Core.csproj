@@ -1,16 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>AchievementPortfolio.App</RootNamespace>
-    <AssemblyName>portfolio</AssemblyName>
+    <PackageId>Glotova.AchievementPortfolio.Core</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Глотова Анастасія</Authors>
+    <Description>Бібліотека ядра системи обліку навчальних досягнень «Портфоліо досягнень».</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\AchievementPortfolio.Core\AchievementPortfolio.Core.csproj" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
