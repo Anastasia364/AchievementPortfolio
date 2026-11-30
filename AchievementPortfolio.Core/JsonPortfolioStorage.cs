@@ -11,26 +11,47 @@ public class JsonPortfolioStorage
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    public void SaveToFile(string filePath, IEnumerable<Achievement> achievements)
+    public string FilePath { get; }
+
+    public JsonPortfolioStorage(string filePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        ArgumentNullException.ThrowIfNull(achievements);
-
-        string json = JsonSerializer.Serialize(achievements.ToList(), _options);
-        File.WriteAllText(filePath, json);
+        FilePath = filePath;
     }
 
-    public List<Achievement> LoadFromFile(string filePath)
+    public async Task SaveAsync(IEnumerable<Achievement> achievements)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(achievements);
 
-        if (!File.Exists(filePath))
+        string? directory = Path.GetDirectoryName(FilePath);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        var records = achievements.Select(AchievementRecordMapper.ToRecord).ToList();
+        string json = JsonSerializer.Serialize(records, _options);
+        await File.WriteAllTextAsync(FilePath, json);
+    }
+
+    public async Task<List<Achievement>> LoadAsync()
+    {
+        if (!File.Exists(FilePath))
             return new List<Achievement>();
 
-        string json = File.ReadAllText(filePath);
-        if (string.IsNullOrWhiteSpace(json))
-            return new List<Achievement>();
+        try
+        {
+            string json = await File.ReadAllTextAsync(FilePath);
+            if (string.IsNullOrWhiteSpace(json))
+                return new List<Achievement>();
 
-        return JsonSerializer.Deserialize<List<Achievement>>(json, _options) ?? new List<Achievement>();
+            var records = JsonSerializer.Deserialize<List<AchievementRecord>>(json, _options);
+            if (records is null)
+                return new List<Achievement>();
+
+            return records.Select(AchievementRecordMapper.FromRecord).ToList();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException)
+        {
+            throw new InvalidDataException($"Пошкоджений файл портфоліо: {ex.Message}", ex);
+        }
     }
 }

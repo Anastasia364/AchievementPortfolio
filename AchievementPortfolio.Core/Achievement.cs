@@ -1,11 +1,5 @@
-using System.Text.Json.Serialization;
-
 namespace AchievementPortfolio.Core;
 
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
-[JsonDerivedType(typeof(OlympiadAchievement), typeDiscriminator: "olympiad")]
-[JsonDerivedType(typeof(CourseCertificate), typeDiscriminator: "certificate")]
-[JsonDerivedType(typeof(CompletedProject), typeDiscriminator: "project")]
 public abstract class Achievement
 {
     public Guid Id { get; set; } = Guid.NewGuid();
